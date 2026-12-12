@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - BelgeDoğrula</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('bd-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-bs-theme', theme);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="trust-bar" role="region" aria-label="Veri gizliliği bildirimi">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <svg class="icon-svg icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span><strong>Sıfır Veri Saklama:</strong> Yüklenen dosyalar işlem tamamlandığı anda sunucudan kalıcı olarak silinir.</span>
+            </div>
+            <span class="trust-pill">GİB UBL-TR 1.2.1</span>
+        </div>
+    </div>
+
+    <header class="app-header">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <a class="brand-link" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <path d="m9 15 2 2 4-4"></path>
+                    </svg>
+                </span>
+                <span>
+                    <span class="brand-name">BelgeDoğrula</span>
+                    <span class="brand-tagline d-none d-sm-inline">e-Belge Uyumluluk Denetçisi</span>
+                </span>
+            </a>
+
+            <div class="d-flex align-items-center gap-3">
+                <nav class="header-meta d-none d-md-flex align-items-center gap-3" aria-label="Desteklenen belgeler">
+                    <span>e-Fatura</span>
+                    <span class="meta-dot" aria-hidden="true"></span>
+                    <span>e-Arşiv</span>
+                    <span class="meta-dot" aria-hidden="true"></span>
+                    <span>e-İrsaliye</span>
+                    <span class="meta-dot" aria-hidden="true"></span>
+                    <span>SBDH / ZIP Zarf</span>
+                </nav>
+                <button type="button"
+                        id="btnThemeToggle"
+                        class="theme-toggle-btn btn-touch"
+                        aria-label="Koyu temaya geç"
+                        aria-pressed="false"
+                        title="Tema değiştir">
+                    <svg class="icon-svg icon-sm icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="icon-svg icon-sm icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container app-main">
+        @RenderBody()
+    </main>
+
+    <footer class="app-footer">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>BelgeDoğrula &copy; 2026 · GİB UBL-TR Şema, Şematron ve e-İmza Doğrulama</span>
+            <span>Veritabanı ve kalıcı dosya kaydı yoktur</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            var btn = document.getElementById('btnThemeToggle');
+            if (!btn) return;
+
+            function syncButton(theme) {
+                var isDark = theme === 'dark';
+                btn.setAttribute('aria-pressed', String(isDark));
+                btn.setAttribute('aria-label', isDark ? 'Açık temaya geç' : 'Koyu temaya geç');
+            }
+
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-bs-theme', theme);
+                syncButton(theme);
+            }
+
+            syncButton(document.documentElement.getAttribute('data-theme') || 'light');
+
+            btn.addEventListener('click', function () {
+                var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+                var next = current === 'dark' ? 'light' : 'dark';
+                try { localStorage.setItem('bd-theme', next); } catch (e) { }
+                applyTheme(next);
+            });
+
+            if (window.matchMedia) {
+                var mq = window.matchMedia('(prefers-color-scheme: dark)');
+                mq.addEventListener('change', function (e) {
+                    try {
+                        var saved = localStorage.getItem('bd-theme');
+                        if (saved === 'dark' || saved === 'light') return;
+                    } catch (err) { }
+                    applyTheme(e.matches ? 'dark' : 'light');
+                });
+            }
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="BelgeDogrula.Core/BelgeDogrula.Core.csproj" />
+  <Project Path="BelgeDogrula.Desktop/BelgeDogrula.Desktop.csproj" />
+  <Project Path="BelgeDogrula.Tests/BelgeDogrula.Tests.csproj" />
+  <Project Path="BelgeDogrula.Web/BelgeDogrula.Web.csproj" />
+</Solution>

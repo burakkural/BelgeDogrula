@@ -1,0 +1,302 @@
+﻿@model BelgeDogrula.Core.Models.GibPackageInfo
+@{
+    ViewData["Title"] = "UBL-TR e-Belge Doğrulama";
+}
+
+<section class="workspace-hero mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <h1 class="hero-title">GİB e-Belge Doğrulama ve Zarf Ayrıştırma</h1>
+            <p class="hero-subtitle mb-0">
+                UBL-TR XML belgelerinizi veya zarf (<code>.zip</code> / SBDH <code>.xml</code>) dosyalarınızı yükleyerek XSD şema, GİB Şematron ve e-İmza kontrollerini tek ekranda inceleyin.
+            </p>
+        </div>
+        <div class="package-status-box">
+            @if (Model.IsLoaded)
+            {
+                <div class="status-pill status-pill-ok">
+                    <svg class="icon-svg icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    <span>GİB Paketi Hazır · @Model.SchemaCount Şema</span>
+                </div>
+                @if (Model.SchematronLastModifiedUtc.HasValue)
+                {
+                    <div class="package-date">
+                        Şematron Güncelleme: @Model.SchematronLastModifiedUtc.Value.ToLocalTime().ToString("dd.MM.yyyy")
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="status-pill status-pill-err">
+                    <svg class="icon-svg icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                    <span>GİB Paketi Yüklenemedi</span>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="mode-switcher mb-4" role="tablist" aria-label="Çalışma modu">
+    <button type="button" id="btnModeValidate" class="mode-tab active" role="tab" aria-selected="true" aria-controls="modeValidatePanel">
+        <svg class="icon-svg icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="m9 15 2 2 4-4"></path>
+        </svg>
+        <span>Belge Doğrula &amp; Zarf Ayrıştır</span>
+    </button>
+    <button type="button" id="btnModeCustomXslt" class="mode-tab" role="tab" aria-selected="false" aria-controls="modeCustomXsltPanel">
+        <svg class="icon-svg icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+        </svg>
+        <span>XML + XSLT HTML Önizleme</span>
+    </button>
+</div>
+
+<div id="modeValidatePanel" role="tabpanel" aria-labelledby="btnModeValidate">
+<section class="surface-card mb-4" aria-label="Belge yükleme ve doğrulama seçenekleri">
+    @Html.AntiForgeryToken()
+
+    <div id="dropZone"
+         class="upload-dropzone"
+         role="button"
+         tabindex="0"
+         aria-label="XML veya ZIP dosyası yüklemek için tıklayın veya sürükleyip bırakın">
+        <input type="file" id="fileInput" accept=".xml,.zip" class="d-none" />
+        <div class="upload-icon-wrap" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+        </div>
+        <div class="upload-title" id="dropZoneTitle">XML veya ZIP dosyanızı buraya sürükleyin veya seçin</div>
+        <div class="upload-hint" id="dropZoneSubtitle">Desteklenen formatlar: <code>.xml</code>, <code>.zip</code> · Maksimum 50 MB</div>
+        <div id="selectedFileActions" class="mt-3 d-none">
+            <button type="button" id="btnClearFile" class="btn btn-sm btn-outline-secondary btn-touch">
+                Dosyayı Temizle
+            </button>
+        </div>
+    </div>
+
+    <div class="controls-bar mt-4">
+        <fieldset class="check-grid" aria-label="Çalıştırılacak kontroller">
+            <label class="option-chip" for="chkSchema">
+                <input class="form-check-input" type="checkbox" id="chkSchema" checked>
+                <span>Şema (XSD)</span>
+            </label>
+            <label class="option-chip" for="chkSchematron">
+                <input class="form-check-input" type="checkbox" id="chkSchematron" checked>
+                <span>Şematron</span>
+            </label>
+            <label class="option-chip" for="chkSignature">
+                <input class="form-check-input" type="checkbox" id="chkSignature" checked>
+                <span>e-İmza / Mali Mühür</span>
+            </label>
+            <label class="option-chip" for="chkPreview">
+                <input class="form-check-input" type="checkbox" id="chkPreview" checked>
+                <span>HTML Önizleme</span>
+            </label>
+        </fieldset>
+
+        <button type="button" id="btnValidate" class="btn btn-primary-brand btn-touch" disabled>
+            <span id="btnSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+            <svg id="btnValidateIcon" class="icon-svg icon-sm me-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Doğrulamayı Başlat</span>
+        </button>
+    </div>
+
+    <div id="errorAlert" class="error-banner mt-3 d-none" role="alert" tabindex="-1"></div>
+</section>
+
+<div id="liveAnnouncer" class="visually-hidden" aria-live="polite"></div>
+
+<section id="resultsContainer" class="d-none" aria-label="Doğrulama sonuçları">
+    <!-- Envelope Card -->
+    <div id="envelopeCard" class="surface-card mb-4 d-none">
+        <div class="card-top-bar">
+            <div class="d-flex align-items-center gap-2">
+                <span class="type-badge type-badge-info">ZARF</span>
+                <h2 class="h6 fw-bold mb-0" id="envelopeTitle">Zarf İçeriği</h2>
+            </div>
+            <button type="button" id="btnDownloadAll" class="btn btn-sm btn-outline-primary btn-touch">
+                <svg class="icon-svg icon-sm me-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Tüm XML'leri İndir
+            </button>
+        </div>
+
+        <div id="envelopeMeta" class="meta-strip mt-3"></div>
+        <div id="envelopeIssuesBox" class="mt-3 d-none"></div>
+
+        <div class="mt-3">
+            <div class="section-label mb-2">Zarftan Çıkarılan Belgeler</div>
+            <div id="envelopeDocList" class="envelope-list"></div>
+        </div>
+    </div>
+
+    <!-- Single Document Result Workspace -->
+    <div id="docResultCard" class="surface-card p-0 overflow-hidden">
+        <div class="doc-header">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span id="docTypeBadge" class="type-badge type-badge-primary">e-Fatura</span>
+                    <h2 class="h6 fw-bold mb-0 font-mono" id="docFileName">belge.xml</h2>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="processingTimeBadge" class="time-pill"></span>
+                    <button type="button" id="btnDownloadCurrentXml" class="btn btn-sm btn-outline-secondary btn-touch">
+                        <svg class="icon-svg icon-sm me-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        XML İndir
+                    </button>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs pro-tabs mt-3" id="resultTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSummary" type="button" role="tab">Özet</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSchema" type="button" role="tab">
+                        Şema <span id="badgeSchemaCount" class="tab-count ms-1"></span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSchematron" type="button" role="tab">
+                        Şematron <span id="badgeSchematronCount" class="tab-count ms-1"></span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSignature" type="button" role="tab">
+                        e-İmza <span id="badgeSignatureStatus" class="tab-count ms-1"></span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="xmlTabBtn" data-bs-toggle="tab" data-bs-target="#tabXml" type="button" role="tab">
+                        XML &amp; Hata Satırları
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPreview" type="button" role="tab">
+                        HTML Önizleme
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="p-4 tab-content">
+            <div class="tab-pane fade show active" id="tabSummary" role="tabpanel">
+                <div id="summaryStatusCards" class="row g-3 mb-4"></div>
+                <div id="summaryMetaTable"></div>
+            </div>
+
+            <div class="tab-pane fade" id="tabSchema" role="tabpanel">
+                <div id="schemaIssuesContainer"></div>
+            </div>
+
+            <div class="tab-pane fade" id="tabSchematron" role="tabpanel">
+                <div id="schematronIssuesContainer"></div>
+            </div>
+
+            <div class="tab-pane fade" id="tabSignature" role="tabpanel">
+                <div id="signatureContainer"></div>
+            </div>
+
+            <div class="tab-pane fade" id="tabXml" role="tabpanel">
+                <div class="xml-viewer" id="xmlViewer" tabindex="0" aria-label="XML kaynak kodu ve hata satırları"></div>
+            </div>
+
+            <div class="tab-pane fade" id="tabPreview" role="tabpanel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span id="previewSourceBadge" class="type-badge type-badge-info d-none"></span>
+                    <button type="button" id="btnPrintPreview" class="btn btn-sm btn-outline-primary btn-touch ms-auto d-none">
+                        Yeni Pencerede Aç / Yazdır
+                    </button>
+                </div>
+                <div id="previewContainer">
+                    <iframe id="previewFrame" class="preview-frame" title="Belge HTML önizlemesi" sandbox="allow-same-origin"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</div>
+
+<div id="modeCustomXsltPanel" class="d-none" role="tabpanel" aria-labelledby="btnModeCustomXslt">
+    <section class="surface-card mb-4" aria-label="Özel XML ve XSLT ile HTML dönüştürme">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div id="customXmlZone" class="upload-dropzone upload-dropzone-compact" role="button" tabindex="0" aria-label="XML dosyası yükleyin">
+                    <input type="file" id="customXmlInput" accept=".xml" class="d-none" />
+                    <div class="upload-icon-wrap" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                    </div>
+                    <div class="upload-title" id="customXmlTitle">1. XML Belgesi Seçin</div>
+                    <div class="upload-hint" id="customXmlSubtitle"><code>.xml</code> dosyası · Maksimum 50 MB</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div id="customXsltZone" class="upload-dropzone upload-dropzone-compact" role="button" tabindex="0" aria-label="XSLT şablon dosyası yükleyin">
+                    <input type="file" id="customXsltInput" accept=".xslt,.xsl" class="d-none" />
+                    <div class="upload-icon-wrap" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="16 18 22 12 16 6"></polyline>
+                            <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
+                    </div>
+                    <div class="upload-title" id="customXsltTitle">2. XSLT Şablonu Seçin</div>
+                    <div class="upload-hint" id="customXsltSubtitle"><code>.xslt</code> veya <code>.xsl</code> · Maksimum 50 MB</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+            <button type="button" id="btnClearCustomXslt" class="btn btn-outline-secondary btn-touch d-none">Temizle</button>
+            <button type="button" id="btnRenderCustomXslt" class="btn btn-primary-brand btn-touch" disabled>
+                <span id="btnCustomSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                <span>HTML Olarak Render Et</span>
+            </button>
+        </div>
+
+        <div id="customXsltError" class="error-banner mt-3 d-none" role="alert" tabindex="-1"></div>
+    </section>
+
+    <section id="customXsltResultCard" class="surface-card d-none" aria-label="Oluşturulan HTML önizleme">
+        <div class="card-top-bar mb-3">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="type-badge type-badge-primary">HTML ÖNİZLEME</span>
+                <span id="customResultFiles" class="small font-mono text-muted"></span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span id="customTimeBadge" class="time-pill"></span>
+                <button type="button" id="btnDownloadCustomHtml" class="btn btn-sm btn-outline-secondary btn-touch">HTML İndir</button>
+                <button type="button" id="btnPrintCustomHtml" class="btn btn-sm btn-outline-primary btn-touch">Yeni Pencerede Aç / Yazdır</button>
+            </div>
+        </div>
+        <iframe id="customPreviewFrame" class="preview-frame" title="XML ve XSLT HTML çıktısı" sandbox="allow-same-origin"></iframe>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/validator.js" asp-append-version="true"></script>
+}
